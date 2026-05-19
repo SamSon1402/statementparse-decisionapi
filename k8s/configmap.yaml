@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: decisionapi-config
+  namespace: orbii
+data:
+  DECISIONAPI_ENV: production
+  DECISIONAPI_LOG_LEVEL: INFO
+  DECISIONAPI_LOG_JSON: "true"
+  DECISIONAPI_MODEL_VERSION: case-gbm-0.4.0
+  DECISIONAPI_PD_APPROVE_BELOW: "0.20"
+  DECISIONAPI_PD_DECLINE_ABOVE: "0.50"
+  DECISIONAPI_MAX_APPROVED_MULTIPLE: "3.0"
+  DECISIONAPI_MAX_NSF_3MO: "3"
+  DECISIONAPI_MAX_PDF_BYTES: "10485760"
+  DECISIONAPI_MIN_STATEMENT_MONTHS: "3"
+  DECISIONAPI_METRICS_ENABLED: "true"
+  DECISIONAPI_CORS_ORIGINS: "https://app.orbii.ai,https://internal.orbii.ai"
+  # Model artifact URLs — replace with real S3/GCS signed URLs
+  ONNX_URL:       "https://artifacts.orbii.ai/case/v0.4.0/case.onnx"
+  SKLEARN_URL:    "https://artifacts.orbii.ai/case/v0.4.0/case.pkl"
+  BACKGROUND_URL: "https://artifacts.orbii.ai/case/v0.4.0/shap_background.npy"

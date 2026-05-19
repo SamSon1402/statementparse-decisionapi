@@ -1,0 +1,30 @@
+__pycache__/
+*.py[cod]
+*.so
+.Python
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+*.log
+
+# Trained models (regenerate with `make bootstrap`)
+models/*.onnx
+models/*.pkl
+models/*.npy
+
+# Synthetic data
+data/synthetic/
+data/samples/*.pdf
+
+.env
+.idea/
+.vscode/
+*.swp
+.DS_Store

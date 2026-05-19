@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StatementParse → DecisionAPI | Orbii</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-glow: rgba(16, 185, 129, 0.4);
+            --secondary: #3b82f6;
+            --accent: #fb7185;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --danger: #fb7185;
+            --bg-dark: #060912;
+            --bg-card: #0e1320;
+            --bg-elevated: #182032;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #243049;
+            --orbii-gradient: linear-gradient(135deg, #10b981 0%, #3b82f6 60%, #fb7185 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(ellipse at 0% 100%, rgba(16, 185, 129, 0.12) 0%, transparent 50%),
+                radial-gradient(ellipse at 100% 0%, rgba(59, 130, 246, 0.10) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(251, 113, 133, 0.04) 0%, transparent 70%);
+        }
+
+        .header {
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.05) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-content {
+            max-width: 1800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+
+        .logo-icon {
+            width: 46px; height: 46px;
+            background: var(--orbii-gradient);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            position: relative;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: var(--orbii-gradient);
+            border-radius: 14px;
+            z-index: -1;
+            opacity: 0.5;
+            filter: blur(8px);
+        }
+
+        .logo-text {
+            font-size: 1.5rem; font-weight: 800;
+            background: var(--orbii-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-subtitle {
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 500;
+        }
+
+        .header-badges { display: flex; gap: 0.4rem; }
+
+        .badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .badge.live {
+            background: rgba(16, 185, 129, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .badge.live::before {
+            content: '';
+            display: inline-block;
+            width: 6px; height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+            margin-right: 5px;
+            animation: livePulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--primary-glow); }
+            50% { opacity: 0.6; box-shadow: 0 0 0 8px transparent; }
+        }
+
+        .main { max-width: 1800px; margin: 0 auto; padding: 1.5rem 2rem; }
+
+        .hero { text-align: center; margin-bottom: 1.5rem; }
+
+        .hero h1 {
+            font-size: 2.4rem; font-weight: 800; margin-bottom: 0.4rem;
+            background: var(--orbii-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p { color: var(--text-secondary); font-size: 1rem; }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 1.25rem;
+        }
+
+        @media (max-width: 1300px) {
+            .workspace { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(180deg, rgba(24, 32, 50, 0.6) 0%, transparent 100%);
+        }
+
+        .card-title {
+            font-size: 0.9rem; font-weight: 700;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+
+        .card-body { padding: 1.25rem; }
+
+        /* Statement preview */
+        .statement-container {
+            background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+            color: #0f172a;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            min-height: 320px;
+            position: relative;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.75rem;
+        }
+
+        .statement-bank-header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 2px solid #0f172a;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .bank-name {
+            font-family: 'Sora', sans-serif;
+            font-weight: 800;
+            font-size: 1.1rem;
+        }
+
+        .bank-meta { font-size: 0.7rem; color: #475569; }
+
+        .transaction-row {
+            display: grid;
+            grid-template-columns: 70px 1fr 80px 70px;
+            padding: 0.35rem 0.4rem;
+            border-bottom: 1px solid #cbd5e1;
+            transition: all 0.4s;
+            position: relative;
+        }
+
+        .transaction-row.highlighted {
+            background: rgba(16, 185, 129, 0.25);
+            border-radius: 4px;
+        }
+
+        .transaction-row.flagged {
+            background: rgba(251, 113, 133, 0.25);
+            border-radius: 4px;
+        }
+
+        .tx-credit { color: #059669; font-weight: 600; }
+        .tx-debit { color: #dc2626; font-weight: 600; }
+
+        .feature-tag {
+            position: absolute;
+            right: -8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--primary);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.55rem;
+            font-family: 'Sora', sans-serif;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .transaction-row.highlighted .feature-tag { opacity: 1; }
+
+        /* Decision card */
+        .decision-card {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--text-muted);
+            transition: all 0.5s;
+        }
+
+        .decision-card.approved {
+            border-left-color: var(--success);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, var(--bg-elevated) 60%);
+        }
+
+        .decision-card.declined {
+            border-left-color: var(--danger);
+            background: linear-gradient(135deg, rgba(251, 113, 133, 0.15) 0%, var(--bg-elevated) 60%);
+        }
+
+        .decision-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .decision-status {
+            font-size: 1.8rem;
+            font-weight: 800;
+            font-family: 'Sora', sans-serif;
+        }
+
+        .decision-status.approved { color: var(--success); }
+        .decision-status.declined { color: var(--danger); }
+        .decision-status.pending { color: var(--text-muted); }
+
+        .decision-id {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .decision-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+        }
+
+        .decision-stat {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .decision-stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            color: var(--primary);
+        }
+
+        .decision-stat-value.amber { color: var(--warning); }
+        .decision-stat-value.blue { color: var(--secondary); }
+
+        .decision-stat-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .control-btn {
+            flex: 1;
+            padding: 0.75rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Sora', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .control-btn:hover {
+            border-color: var(--primary);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .control-btn.active {
+            border-color: var(--primary);
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--primary);
+        }
+
+        /* Sidebar */
+        .sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+        /* Pipeline */
+        .pipeline-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .pipeline-stage {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .pipeline-stage.active {
+            border-color: var(--primary);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .pipeline-stage.done {
+            border-color: rgba(16, 185, 129, 0.4);
+            background: rgba(16, 185, 129, 0.05);
+        }
+
+        .pipeline-stage.active::before {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            border-radius: 10px;
+            border: 1px solid var(--primary);
+            animation: pipelineGlow 1s ease-in-out infinite;
+        }
+
+        @keyframes pipelineGlow {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        .pipeline-icon {
+            width: 32px; height: 32px;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem;
+        }
+
+        .pipeline-stage.done .pipeline-icon { background: rgba(16, 185, 129, 0.2); }
+
+        .pipeline-info { flex: 1; }
+        .pipeline-name { font-size: 0.8rem; font-weight: 600; }
+        .pipeline-detail {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .pipeline-latency {
+            font-size: 0.7rem;
+            font-family: 'Fira Code', monospace;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .pipeline-stage.done .pipeline-latency { color: var(--success); }
+
+        /* SHAP chart */
+        .shap-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .shap-row {
+            display: grid;
+            grid-template-columns: 100px 1fr 50px;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .shap-label {
+            font-size: 0.7rem;
+            font-family: 'Fira Code', monospace;
+            color: var(--text-secondary);
+        }
+
+        .shap-bar-container {
+            height: 16px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .shap-bar-zero {
+            position: absolute;
+            left: 50%;
+            top: 0; bottom: 0;
+            width: 1px;
+            background: var(--text-muted);
+        }
+
+        .shap-bar {
+            height: 100%;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .shap-bar.positive {
+            background: linear-gradient(90deg, var(--success), rgba(16, 185, 129, 0.5));
+            margin-left: 50%;
+        }
+
+        .shap-bar.negative {
+            background: linear-gradient(90deg, rgba(251, 113, 133, 0.5), var(--danger));
+            margin-right: 50%;
+            margin-left: auto;
+        }
+
+        .shap-value {
+            font-size: 0.65rem;
+            font-family: 'Fira Code', monospace;
+            text-align: right;
+            color: var(--text-secondary);
+        }
+
+        /* JSON viewer */
+        .json-viewer {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 0.75rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.7rem;
+            line-height: 1.5;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .json-key { color: var(--secondary); }
+        .json-string { color: var(--success); }
+        .json-number { color: var(--warning); }
+        .json-bool { color: var(--accent); }
+
+        /* Processing Overlay */
+        .processing-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(6, 9, 18, 0.97);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .processing-overlay.active { display: flex; }
+
+        .doc-animation {
+            width: 100px;
+            height: 130px;
+            background: linear-gradient(180deg, #f8fafc, #e2e8f0);
+            border-radius: 6px;
+            position: relative;
+            margin-bottom: 2rem;
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.4);
+            overflow: hidden;
+        }
+
+        .doc-line {
+            height: 6px;
+            background: #94a3b8;
+            border-radius: 2px;
+            margin: 8px 10px;
+            animation: docPulse 1.5s ease-in-out infinite;
+        }
+
+        .doc-line:nth-child(odd) { background: #475569; }
+        .doc-line:nth-child(2) { animation-delay: 0.1s; width: 70%; }
+        .doc-line:nth-child(3) { animation-delay: 0.2s; width: 90%; }
+        .doc-line:nth-child(4) { animation-delay: 0.3s; width: 60%; }
+        .doc-line:nth-child(5) { animation-delay: 0.4s; width: 80%; }
+        .doc-line:nth-child(6) { animation-delay: 0.5s; width: 75%; }
+        .doc-line:nth-child(7) { animation-delay: 0.6s; width: 85%; }
+        .doc-line:nth-child(8) { animation-delay: 0.7s; width: 65%; }
+
+        @keyframes docPulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        .scan-line {
+            position: absolute;
+            left: 0; right: 0;
+            height: 3px;
+            background: var(--primary);
+            box-shadow: 0 0 15px var(--primary);
+            animation: scanLine 1.5s ease-in-out infinite;
+        }
+
+        @keyframes scanLine {
+            0% { top: 0; }
+            50% { top: calc(100% - 3px); }
+            100% { top: 0; }
+        }
+
+        .processing-text { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .processing-stage {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .processing-progress {
+            width: 280px;
+            height: 5px;
+            background: var(--bg-elevated);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .processing-bar {
+            height: 100%;
+            background: var(--orbii-gradient);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+        }
+
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-icon { font-size: 1.3rem; }
+        .toast-title { font-size: 0.85rem; font-weight: 600; }
+        .toast-message { font-size: 0.7rem; color: var(--text-muted); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">📄</div>
+                <div>
+                    <div class="logo-text">StatementParse → DecisionAPI</div>
+                    <div class="logo-subtitle">Orbii DEX + CASE + TARS Pipeline</div>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="badge live">● API Live</span>
+                <span class="badge">FastAPI + ONNX</span>
+                <span class="badge">P95 &lt; 1.8s</span>
+                <span class="badge">Explainable</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="hero">
+            <h1>📄 Bank Statement → Credit Decision in &lt;2s</h1>
+            <p>Drop a GCC bank statement, get an explainable lending decision with cashflow features, score, and SHAP-style rationale — production-served via FastAPI + ONNX Runtime</p>
+        </div>
+
+        <div class="workspace">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">📋 Bank Statement Input</h3>
+                    <span style="font-size: 0.7rem; color: var(--text-muted); font-family: 'Fira Code';" id="sampleLabel">Sample 1 — Healthy F&B SME</span>
+                </div>
+                <div class="card-body">
+                    <div class="statement-container" id="statementContainer">
+                        <div class="statement-bank-header">
+                            <div>
+                                <div class="bank-name">EMIRATES NBD</div>
+                                <div class="bank-meta">Statement of Account • Business Current</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div class="bank-meta">Period: 01 Apr — 30 Apr 2026</div>
+                                <div class="bank-meta">AED Account</div>
+                            </div>
+                        </div>
+                        <div id="transactionList"></div>
+                    </div>
+
+                    <div class="decision-card pending" id="decisionCard">
+                        <div class="decision-header">
+                            <div>
+                                <div class="decision-status pending" id="decisionStatus">— Awaiting —</div>
+                                <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;" id="decisionExplain">Run a sample to generate a decision</div>
+                            </div>
+                            <div class="decision-id" id="decisionId">decision_id: —</div>
+                        </div>
+                        <div class="decision-grid">
+                            <div class="decision-stat">
+                                <div class="decision-stat-value" id="amountValue">—</div>
+                                <div class="decision-stat-label">Approved Amount</div>
+                            </div>
+                            <div class="decision-stat">
+                                <div class="decision-stat-value amber" id="rateValue">—</div>
+                                <div class="decision-stat-label">APR Offered</div>
+                            </div>
+                            <div class="decision-stat">
+                                <div class="decision-stat-value blue" id="scoreValue">—</div>
+                                <div class="decision-stat-label">CASE Score</div>
+                            </div>
+                            <div class="decision-stat">
+                                <div class="decision-stat-value" id="tenorValue">—</div>
+                                <div class="decision-stat-label">Tenor (months)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="controls">
+                        <button class="control-btn" onclick="runSample(1)">📄 Sample 1: Healthy</button>
+                        <button class="control-btn" onclick="runSample(2)">⚠️ Sample 2: Marginal</button>
+                        <button class="control-btn" onclick="runSample(3)">🔴 Sample 3: Decline</button>
+                        <button class="control-btn" onclick="resetAll()">🔄 Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">⚙️ Pipeline Stages</h3>
+                        <span style="font-size: 0.65rem; color: var(--text-muted); font-family: 'Fira Code';" id="totalLatency">Total: — ms</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="pipeline-section" id="pipelineSection">
+                            <div class="pipeline-stage" data-stage="0">
+                                <div class="pipeline-icon">📥</div>
+                                <div class="pipeline-info">
+                                    <div class="pipeline-name">DEX: OCR + Parse</div>
+                                    <div class="pipeline-detail">PaddleOCR → regex grammar</div>
+                                </div>
+                                <div class="pipeline-latency" id="lat0">— ms</div>
+                            </div>
+                            <div class="pipeline-stage" data-stage="1">
+                                <div class="pipeline-icon">🧬</div>
+                                <div class="pipeline-info">
+                                    <div class="pipeline-name">DEX: Feature Enrichment</div>
+                                    <div class="pipeline-detail">42 cashflow features via Feast</div>
+                                </div>
+                                <div class="pipeline-latency" id="lat1">— ms</div>
+                            </div>
+                            <div class="pipeline-stage" data-stage="2">
+                                <div class="pipeline-icon">🎯</div>
+                                <div class="pipeline-info">
+                                    <div class="pipeline-name">CASE: Score</div>
+                                    <div class="pipeline-detail">XGBoost via ONNX Runtime</div>
+                                </div>
+                                <div class="pipeline-latency" id="lat2">— ms</div>
+                            </div>
+                            <div class="pipeline-stage" data-stage="3">
+                                <div class="pipeline-icon">💡</div>
+                                <div class="pipeline-info">
+                                    <div class="pipeline-name">TARS: Explain</div>
+                                    <div class="pipeline-detail">SHAP + LLM rationale</div>
+                                </div>
+                                <div class="pipeline-latency" id="lat3">— ms</div>
+                            </div>
+                            <div class="pipeline-stage" data-stage="4">
+                                <div class="pipeline-icon">📤</div>
+                                <div class="pipeline-info">
+                                    <div class="pipeline-name">API Response</div>
+                                    <div class="pipeline-detail">JSON to client / Slack webhook</div>
+                                </div>
+                                <div class="pipeline-latency" id="lat4">— ms</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📊 Feature Attribution</h3>
+                        <span style="font-size: 0.65rem; color: var(--text-muted); font-family: 'Fira Code';">SHAP values</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="shap-chart" id="shapChart">
+                            <div style="color: var(--text-muted); font-size: 0.75rem; text-align: center; padding: 1.5rem;">
+                                Run a sample to see feature attribution
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">{ } API Response</h3>
+                        <span style="font-size: 0.65rem; color: var(--text-muted); font-family: 'Fira Code';">POST /v1/decisions</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="json-viewer" id="jsonViewer">
+                            <span style="color: var(--text-muted);">// Response will appear here after running a sample</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="processing-overlay" id="processingOverlay">
+        <div class="doc-animation">
+            <div class="doc-line"></div>
+            <div class="doc-line"></div>
+            <div class="doc-line"></div>
+            <div class="doc-line"></div>
+            <div class="doc-line"></div>
+            <div class="doc-line"></div>
+            <div class="doc-line"></div>
+            <div class="doc-line"></div>
+            <div class="scan-line"></div>
+        </div>
+        <div class="processing-text">Processing Statement...</div>
+        <div class="processing-stage" id="processingStage">Initializing pipeline...</div>
+        <div class="processing-progress">
+            <div class="processing-bar" id="processingBar"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">
+        <span class="toast-icon">✅</span>
+        <div class="toast-content">
+            <div class="toast-title" id="toastTitle">Done</div>
+            <div class="toast-message" id="toastMessage">Decision generated</div>
+        </div>
+    </div>
+
+    <script>
+        const samples = {
+            1: {
+                label: 'Sample 1 — Healthy F&B SME',
+                business: 'Tasheelat F&B Trading LLC',
+                transactions: [
+                    { date: '02 Apr', desc: 'POS SETTLEMENT — Tabby', amt: '+12,450.00', credit: true, highlight: true, feature: 'POS Inflow' },
+                    { date: '04 Apr', desc: 'Supplier payment — Lulu Wholesale', amt: '-3,200.00', credit: false, highlight: true, feature: 'COGS' },
+                    { date: '06 Apr', desc: 'POS SETTLEMENT — Network Int.', amt: '+8,890.00', credit: true, highlight: true, feature: 'POS Inflow' },
+                    { date: '09 Apr', desc: 'Rent payment — Aldar Properties', amt: '-15,000.00', credit: false, highlight: false },
+                    { date: '11 Apr', desc: 'POS SETTLEMENT — Tabby', amt: '+14,200.00', credit: true, highlight: true, feature: 'POS Inflow' },
+                    { date: '14 Apr', desc: 'Salary — payroll batch', amt: '-22,400.00', credit: false, highlight: false },
+                    { date: '17 Apr', desc: 'POS SETTLEMENT — Ziina', amt: '+9,650.00', credit: true, highlight: true, feature: 'POS Inflow' },
+                    { date: '20 Apr', desc: 'Etisalat — utilities', amt: '-1,890.00', credit: false, highlight: false },
+                    { date: '23 Apr', desc: 'POS SETTLEMENT — Network', amt: '+11,320.00', credit: true, highlight: true, feature: 'POS Inflow' },
+                    { date: '28 Apr', desc: 'Supplier — Carrefour Wholesale', amt: '-4,100.00', credit: false, highlight: false },
+                    { date: '30 Apr', desc: 'POS SETTLEMENT — Tabby', amt: '+13,780.00', credit: true, highlight: true, feature: 'POS Inflow' }
+                ],
+                decision: {
+                    status: 'APPROVED',
+                    amount: 'AED 180K',
+                    rate: '14.5%',
+                    score: '742',
+                    tenor: '12',
+                    explain: 'Strong POS-anchored cashflow, 8-month consistency, healthy COGS ratio'
+                },
+                shap: [
+                    { label: 'pos_inflow_consistency', val: 0.42, pos: true },
+                    { label: 'cashflow_volatility', val: 0.28, pos: true },
+                    { label: 'avg_balance_30d', val: 0.21, pos: true },
+                    { label: 'cogs_ratio', val: 0.15, pos: true },
+                    { label: 'rent_to_revenue', val: -0.08, pos: false },
+                    { label: 'late_fees_count', val: -0.05, pos: false }
+                ],
+                latencies: [340, 180, 90, 220, 45]
+            },
+            2: {
+                label: 'Sample 2 — Marginal Retail SME',
+                business: 'Apparel Co. General Trading',
+                transactions: [
+                    { date: '03 Apr', desc: 'POS SETTLEMENT — Network', amt: '+4,200.00', credit: true, highlight: true, feature: 'POS Inflow' },
+                    { date: '05 Apr', desc: 'Returned cheque fee', amt: '-150.00', credit: false, highlight: true, feature: 'NSF Flag' },
+                    { date: '08 Apr', desc: 'Loan EMI — competitor lender', amt: '-3,800.00', credit: false, highlight: true, feature: 'Existing Debt' },
+                    { date: '10 Apr', desc: 'POS SETTLEMENT — Tabby', amt: '+5,650.00', credit: true, highlight: true, feature: 'POS Inflow' },
+                    { date: '13 Apr', desc: 'Rent payment — DSO', amt: '-9,000.00', credit: false, highlight: false },
+                    { date: '15 Apr', desc: 'Late payment penalty', amt: '-275.00', credit: false, highlight: true, feature: 'NSF Flag' },
+                    { date: '18 Apr', desc: 'POS SETTLEMENT — Network', amt: '+3,890.00', credit: true, highlight: true, feature: 'POS Inflow' },
+                    { date: '22 Apr', desc: 'Salary — payroll batch', amt: '-11,200.00', credit: false, highlight: false },
+                    { date: '25 Apr', desc: 'POS SETTLEMENT — Tabby', amt: '+4,450.00', credit: true, highlight: true, feature: 'POS Inflow' },
+                    { date: '28 Apr', desc: 'Loan EMI — competitor lender', amt: '-3,800.00', credit: false, highlight: true, feature: 'Existing Debt' }
+                ],
+                decision: {
+                    status: 'APPROVED',
+                    amount: 'AED 45K',
+                    rate: '21.8%',
+                    score: '589',
+                    tenor: '6',
+                    explain: 'Conditional approval — reduced amount due to NSF events and existing debt'
+                },
+                shap: [
+                    { label: 'pos_inflow_consistency', val: 0.18, pos: true },
+                    { label: 'industry_tier', val: 0.12, pos: true },
+                    { label: 'nsf_events_30d', val: -0.32, pos: false },
+                    { label: 'existing_debt_ratio', val: -0.28, pos: false },
+                    { label: 'cashflow_volatility', val: -0.19, pos: false },
+                    { label: 'rent_to_revenue', val: -0.11, pos: false }
+                ],
+                latencies: [310, 195, 95, 240, 48]
+            },
+            3: {
+                label: 'Sample 3 — Decline Logistics SME',
+                business: 'Quick Move Logistics LLC',
+                transactions: [
+                    { date: '02 Apr', desc: 'Cash deposit — counter', amt: '+2,500.00', credit: true, highlight: true, feature: 'Unverified' },
+                    { date: '05 Apr', desc: 'Returned cheque', amt: '-1,200.00', credit: false, highlight: true, feature: 'NSF Flag' },
+                    { date: '07 Apr', desc: 'Cash deposit — counter', amt: '+3,100.00', credit: true, highlight: true, feature: 'Unverified' },
+                    { date: '10 Apr', desc: 'Overdraft fee', amt: '-380.00', credit: false, highlight: true, feature: 'Overdraft' },
+                    { date: '13 Apr', desc: 'Cash deposit — counter', amt: '+1,800.00', credit: true, highlight: true, feature: 'Unverified' },
+                    { date: '15 Apr', desc: 'Returned cheque', amt: '-900.00', credit: false, highlight: true, feature: 'NSF Flag' },
+                    { date: '18 Apr', desc: 'Overdraft fee', amt: '-380.00', credit: false, highlight: true, feature: 'Overdraft' },
+                    { date: '22 Apr', desc: 'Cash deposit — counter', amt: '+2,200.00', credit: true, highlight: true, feature: 'Unverified' },
+                    { date: '25 Apr', desc: 'Returned cheque', amt: '-1,500.00', credit: false, highlight: true, feature: 'NSF Flag' },
+                    { date: '29 Apr', desc: 'Overdraft fee', amt: '-380.00', credit: false, highlight: true, feature: 'Overdraft' }
+                ],
+                decision: {
+                    status: 'DECLINED',
+                    amount: 'AED 0',
+                    rate: '—',
+                    score: '342',
+                    tenor: '—',
+                    explain: 'High NSF event density + cash-only inflows; cannot underwrite without verifiable POS/digital revenue'
+                },
+                shap: [
+                    { label: 'nsf_events_30d', val: -0.45, pos: false },
+                    { label: 'overdraft_frequency', val: -0.32, pos: false },
+                    { label: 'cash_only_inflow_ratio', val: -0.28, pos: false },
+                    { label: 'avg_balance_30d', val: -0.15, pos: false },
+                    { label: 'industry_tier', val: 0.08, pos: true },
+                    { label: 'account_age', val: 0.04, pos: true }
+                ],
+                latencies: [365, 175, 88, 215, 42]
+            }
+        };
+
+        function renderStatement(sample) {
+            const list = document.getElementById('transactionList');
+            list.innerHTML = '';
+            sample.transactions.forEach((tx, i) => {
+                const row = document.createElement('div');
+                row.className = 'transaction-row';
+                row.dataset.idx = i;
+                row.innerHTML = `
+                    <div>${tx.date}</div>
+                    <div>${tx.desc}</div>
+                    <div class="${tx.credit ? 'tx-credit' : 'tx-debit'}">${tx.amt}</div>
+                    <div style="text-align:right;color:#475569;">AED</div>
+                    ${tx.feature ? `<div class="feature-tag">${tx.feature}</div>` : ''}
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function runSample(n) {
+            const sample = samples[n];
+            document.getElementById('sampleLabel').textContent = sample.label;
+            renderStatement(sample);
+            resetDecisionUI();
+
+            // Show processing
+            const overlay = document.getElementById('processingOverlay');
+            const bar = document.getElementById('processingBar');
+            const stage = document.getElementById('processingStage');
+            overlay.classList.add('active');
+
+            const stages = [
+                'OCR scanning statement PDF...',
+                'Parsing transactions via DEX grammar...',
+                'Computing 42 cashflow features...',
+                'Running CASE XGBoost via ONNX...',
+                'Generating SHAP explanations...',
+                'Building TARS rationale...',
+                'Serializing JSON response...'
+            ];
+
+            let progress = 0;
+            let stageIndex = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 16 + 8;
+                if (progress > 100) progress = 100;
+                bar.style.width = progress + '%';
+                const newStage = Math.floor((progress / 100) * stages.length);
+                if (newStage !== stageIndex && newStage < stages.length) {
+                    stageIndex = newStage;
+                    stage.textContent = stages[stageIndex];
+                }
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        overlay.classList.remove('active');
+                        animatePipeline(sample);
+                    }, 300);
+                }
+            }, 70);
+        }
+
+        function animatePipeline(sample) {
+            // Reset pipeline
+            document.querySelectorAll('.pipeline-stage').forEach(s => {
+                s.classList.remove('active', 'done');
+            });
+            for (let i = 0; i < 5; i++) {
+                document.getElementById('lat' + i).textContent = '— ms';
+            }
+
+            let totalLatency = 0;
+            let stageIdx = 0;
+            const stages = document.querySelectorAll('.pipeline-stage');
+
+            const next = () => {
+                if (stageIdx > 0) {
+                    stages[stageIdx - 1].classList.remove('active');
+                    stages[stageIdx - 1].classList.add('done');
+                }
+                if (stageIdx < 5) {
+                    stages[stageIdx].classList.add('active');
+                    const lat = sample.latencies[stageIdx];
+                    totalLatency += lat;
+                    document.getElementById('lat' + stageIdx).textContent = lat + ' ms';
+                    document.getElementById('totalLatency').textContent = 'Total: ' + totalLatency + ' ms';
+                    
+                    // Highlight transactions during enrichment stage
+                    if (stageIdx === 1) {
+                        highlightTransactions(sample);
+                    }
+                    
+                    stageIdx++;
+                    setTimeout(next, 350);
+                } else {
+                    showDecision(sample);
+                    renderShap(sample);
+                    renderJSON(sample, totalLatency);
+                }
+            };
+            next();
+        }
+
+        function highlightTransactions(sample) {
+            const rows = document.querySelectorAll('.transaction-row');
+            let delay = 0;
+            rows.forEach((row, i) => {
+                if (sample.transactions[i] && sample.transactions[i].highlight) {
+                    setTimeout(() => {
+                        if (sample.transactions[i].feature === 'NSF Flag' || 
+                            sample.transactions[i].feature === 'Overdraft' ||
+                            sample.transactions[i].feature === 'Unverified' ||
+                            sample.transactions[i].feature === 'Existing Debt') {
+                            row.classList.add('flagged');
+                        } else {
+                            row.classList.add('highlighted');
+                        }
+                    }, delay);
+                    delay += 80;
+                }
+            });
+        }
+
+        function showDecision(sample) {
+            const card = document.getElementById('decisionCard');
+            card.classList.remove('approved', 'declined', 'pending');
+            const isApproved = sample.decision.status === 'APPROVED';
+            card.classList.add(isApproved ? 'approved' : 'declined');
+
+            const status = document.getElementById('decisionStatus');
+            status.classList.remove('approved', 'declined', 'pending');
+            status.classList.add(isApproved ? 'approved' : 'declined');
+            status.textContent = isApproved ? '✅ APPROVED' : '🔴 DECLINED';
+
+            document.getElementById('decisionExplain').textContent = sample.decision.explain;
+            document.getElementById('decisionId').textContent = 'decision_id: dec_' + Math.random().toString(36).slice(2, 12);
+            document.getElementById('amountValue').textContent = sample.decision.amount;
+            document.getElementById('rateValue').textContent = sample.decision.rate;
+            document.getElementById('scoreValue').textContent = sample.decision.score;
+            document.getElementById('tenorValue').textContent = sample.decision.tenor;
+
+            showToast(isApproved ? '✅ Decision: Approved' : '🔴 Decision: Declined', sample.decision.explain);
+        }
+
+        function renderShap(sample) {
+            const chart = document.getElementById('shapChart');
+            chart.innerHTML = '';
+            sample.shap.forEach((f, i) => {
+                const row = document.createElement('div');
+                row.className = 'shap-row';
+                const widthPct = Math.abs(f.val) * 100;
+                row.innerHTML = `
+                    <div class="shap-label">${f.label}</div>
+                    <div class="shap-bar-container">
+                        <div class="shap-bar-zero"></div>
+                        <div class="shap-bar ${f.pos ? 'positive' : 'negative'}" style="width: 0%;"></div>
+                    </div>
+                    <div class="shap-value">${f.val > 0 ? '+' : ''}${f.val.toFixed(2)}</div>
+                `;
+                chart.appendChild(row);
+                setTimeout(() => {
+                    row.querySelector('.shap-bar').style.width = widthPct + '%';
+                }, 50 + i * 80);
+            });
+        }
+
+        function renderJSON(sample, totalLatency) {
+            const viewer = document.getElementById('jsonViewer');
+            const isApproved = sample.decision.status === 'APPROVED';
+            const json = `{
+  <span class="json-key">"decision_id"</span>: <span class="json-string">"dec_${Math.random().toString(36).slice(2, 12)}"</span>,
+  <span class="json-key">"merchant"</span>: <span class="json-string">"${sample.business}"</span>,
+  <span class="json-key">"status"</span>: <span class="json-string">"${sample.decision.status}"</span>,
+  <span class="json-key">"approved"</span>: <span class="json-bool">${isApproved}</span>,
+  <span class="json-key">"amount_aed"</span>: <span class="json-number">${isApproved ? sample.decision.amount.replace(/[^0-9]/g, '') + '000' : 0}</span>,
+  <span class="json-key">"apr"</span>: <span class="json-number">${sample.decision.rate.replace('%', '') || 'null'}</span>,
+  <span class="json-key">"case_score"</span>: <span class="json-number">${sample.decision.score}</span>,
+  <span class="json-key">"tenor_months"</span>: <span class="json-number">${sample.decision.tenor === '—' ? 'null' : sample.decision.tenor}</span>,
+  <span class="json-key">"latency_ms"</span>: <span class="json-number">${totalLatency}</span>,
+  <span class="json-key">"model_version"</span>: <span class="json-string">"case-v4.2.1"</span>,
+  <span class="json-key">"explanation"</span>: <span class="json-string">"${sample.decision.explain}"</span>,
+  <span class="json-key">"top_features"</span>: [
+${sample.shap.slice(0, 3).map(f => `    { <span class="json-key">"name"</span>: <span class="json-string">"${f.label}"</span>, <span class="json-key">"shap"</span>: <span class="json-number">${f.val.toFixed(3)}</span> }`).join(',\n')}
+  ]
+}`;
+            viewer.innerHTML = json;
+        }
+
+        function resetDecisionUI() {
+            const card = document.getElementById('decisionCard');
+            card.classList.remove('approved', 'declined');
+            card.classList.add('pending');
+            const status = document.getElementById('decisionStatus');
+            status.classList.remove('approved', 'declined');
+            status.classList.add('pending');
+            status.textContent = '⚙️ Processing...';
+            document.getElementById('decisionExplain').textContent = 'Pipeline running...';
+        }
+
+        function resetAll() {
+            document.querySelectorAll('.pipeline-stage').forEach(s => {
+                s.classList.remove('active', 'done');
+            });
+            for (let i = 0; i < 5; i++) {
+                document.getElementById('lat' + i).textContent = '— ms';
+            }
+            document.getElementById('totalLatency').textContent = 'Total: — ms';
+            document.getElementById('shapChart').innerHTML = `<div style="color: var(--text-muted); font-size: 0.75rem; text-align: center; padding: 1.5rem;">Run a sample to see feature attribution</div>`;
+            document.getElementById('jsonViewer').innerHTML = `<span style="color: var(--text-muted);">// Response will appear here after running a sample</span>`;
+            
+            const card = document.getElementById('decisionCard');
+            card.classList.remove('approved', 'declined');
+            card.classList.add('pending');
+            document.getElementById('decisionStatus').textContent = '— Awaiting —';
+            document.getElementById('decisionStatus').classList.remove('approved', 'declined');
+            document.getElementById('decisionStatus').classList.add('pending');
+            document.getElementById('decisionExplain').textContent = 'Run a sample to generate a decision';
+            document.getElementById('decisionId').textContent = 'decision_id: —';
+            document.getElementById('amountValue').textContent = '—';
+            document.getElementById('rateValue').textContent = '—';
+            document.getElementById('scoreValue').textContent = '—';
+            document.getElementById('tenorValue').textContent = '—';
+            
+            document.getElementById('transactionList').innerHTML = '';
+            document.getElementById('sampleLabel').textContent = 'No sample loaded';
+            showToast('Reset', 'Pipeline cleared');
+        }
+
+        function showToast(title, message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3500);
+        }
+
+        // Init with sample 1 preview
+        renderStatement(samples[1]);
+    </script>
+</body>
+</html>

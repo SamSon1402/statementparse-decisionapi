@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: statementparse-decisionapi
+  namespace: orbii
+  labels:
+    app: statementparse-decisionapi
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: statementparse-decisionapi
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s
+      honorLabels: true

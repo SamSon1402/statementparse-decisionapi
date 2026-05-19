@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: statementparse-decisionapi:latest
+    container_name: decisionapi-api
+    ports:
+      - "8000:8000"
+    environment:
+      DECISIONAPI_ENV: docker
+      DECISIONAPI_LOG_JSON: "true"
+      DECISIONAPI_MODEL_PATH: /app/models/case.onnx
+      DECISIONAPI_SKLEARN_PATH: /app/models/case.pkl
+      DECISIONAPI_BACKGROUND_PATH: /app/models/shap_background.npy
+    volumes:
+      - ./models:/app/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    container_name: decisionapi-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+
+  grafana:
+    image: grafana/grafana-oss:11.3.0
+    container_name: decisionapi-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafanadata:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  grafanadata:

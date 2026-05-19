@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: decisionapi-dev
+
+scrape_configs:
+  - job_name: decisionapi
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]
+        labels:
+          service: decisionapi
+          env: dev
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

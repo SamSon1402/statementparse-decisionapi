@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: statementparse-decisionapi
+  namespace: orbii
+  labels:
+    app: statementparse-decisionapi
+spec:
+  type: ClusterIP
+  selector:
+    app: statementparse-decisionapi
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+      protocol: TCP
