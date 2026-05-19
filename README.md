@@ -205,9 +205,4 @@ make coverage   # pytest --cov=src/decisionapi
 
 ---
 
-## Authoring
 
-Built by **Sam (samson1402)** as a portfolio piece for Orbii's AI Product
-Engineer role. Pairs with `loanbook-sentinel` (real-time portfolio monitoring)
-and `featureforge-gcc` (MLOps + drift detection) to cover the full credit
-infrastructure surface.
